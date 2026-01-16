@@ -23,7 +23,8 @@ app.use('/uploads', express.static('uploads'));
 // Database connection with retry logic
 const connectDB = async () => {
   try {
-    await mongoose.connect('mongodb+srv://heeralalkumarheera_db_user:Heera%401234@campuseventhub.kzgxjc0.mongodb.net/freelancer_db?retryWrites=true&w=majority', {
+    const mongoUri = process.env.MONGODB_URI || 'mongodb+srv://username:password@cluster.mongodb.net/database_name?retryWrites=true&w=majority';
+    await mongoose.connect(mongoUri, {
       useNewUrlParser: true,
       useUnifiedTopology: true,
     });
