@@ -8,9 +8,12 @@ const auth = async (req, res, next) => {
       return res.status(401).json({ message: 'No token, authorization denied' });
     }
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'your-secret-key');
-    req.userId = decoded.id;
-    req.userRole = decoded.role;
+    const decoded = jwt.verify(token, process.env.JWT_SECRET || 'mysecretkey123');
+    req.user = {
+      id: decoded.id,
+      email: decoded.email,
+      role: decoded.role
+    };
     next();
   } catch (error) {
     res.status(401).json({ message: 'Token is not valid' });

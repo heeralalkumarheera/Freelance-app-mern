@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Container, Row, Col, Card, Tab, Tabs } from 'react-bootstrap';
 import Login from '../components/Login';
 import Register from '../components/Register';
-import './Authenticate.css';
 
 const Authenticate = () => {
   const [key, setKey] = useState('login');

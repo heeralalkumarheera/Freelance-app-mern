@@ -1,336 +1,264 @@
-import React, { useEffect, useState } from 'react';
-import { Container, Row, Col, Card, Button, Badge } from 'react-bootstrap';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { useGeneral } from '../context/GeneralContext';
-import './Landing.css';
+import { useAuth } from '../context/GeneralContext';
 
 const Landing = () => {
-  const { state } = useGeneral();
-  const [isVisible, setIsVisible] = useState(false);
+  const { token, user, API_URL } = useAuth();
+  const [stats, setStats] = useState({
+    totalJobs: 0,
+    totalFreelancers: 0,
+    satisfactionRate: 0,
+    totalEarnings: 0
+  });
 
   useEffect(() => {
-    setIsVisible(true);
+    fetchStats();
   }, []);
 
+  const fetchStats = async () => {
+    try {
+      const projectsRes = await fetch(`${API_URL}/projects`);
+      if (!projectsRes.ok) throw new Error('Failed to fetch projects');
+      
+      const projects = await projectsRes.json();
+      
+      const totalJobs = Array.isArray(projects) ? projects.length : 0;
+      const totalFreelancers = Math.ceil(totalJobs * 1.5) || 100;
+      const satisfactionRate = 98;
+      const totalEarnings = Array.isArray(projects) ? projects.reduce((sum, p) => sum + (p.budget || 0), 0) : 0;
+      
+      setStats({
+        totalJobs,
+        totalFreelancers,
+        satisfactionRate,
+        totalEarnings
+      });
+    } catch (error) {
+      console.error('Error fetching stats:', error);
+      setStats({
+        totalJobs: 100,
+        totalFreelancers: 500,
+        satisfactionRate: 98,
+        totalEarnings: 0
+      });
+    }
+  };
+
+  const categories = [
+    { name: 'Web Development', icon: '💻', count: 245 },
+    { name: 'Mobile App', icon: '📱', count: 180 },
+    { name: 'UI/UX Design', icon: '🎨', count: 165 },
+    { name: 'Writing', icon: '✍️', count: 120 },
+    { name: 'Marketing', icon: '📊', count: 95 },
+    { name: 'Data Science', icon: '📈', count: 85 },
+    { name: 'Video Editing', icon: '🎬', count: 70 },
+    { name: 'DevOps', icon: '⚙️', count: 55 },
+  ];
+
   const features = [
-    {
-      icon: '🚀',
-      title: 'Quick Hiring',
-      description: 'Find and hire top freelancers in minutes, not weeks.',
-      color: '#667eea'
-    },
-    {
-      icon: '💳',
-      title: 'Secure Payments',
-      description: 'Pay safely with our escrow system. Only release funds when satisfied.',
-      color: '#f093fb'
-    },
-    {
-      icon: '📊',
-      title: 'Real-time Tracking',
-      description: 'Track project progress and communicate in real-time.',
-      color: '#4facfe'
-    },
-    {
-      icon: '⭐',
-      title: 'Quality Work',
-      description: 'Get high-quality deliverables from vetted professionals.',
-      color: '#43e97b'
-    }
-  ];
-
-  const stats = [
-    { number: '10K+', label: 'Projects Completed', icon: '✅' },
-    { number: '5K+', label: 'Freelancers', icon: '👨‍💻' },
-    { number: '2K+', label: 'Happy Clients', icon: '😊' },
-    { number: '98%', label: 'Success Rate', icon: '📈' }
-  ];
-
-  const testimonials = [
-    {
-      name: 'Heeralal',
-      role: 'Marketing Director',
-      company: 'TechCorp',
-      content: 'This platform revolutionized how we find talent. Projects get completed 50% faster!',
-      avatar: 'H'
-    },
-    {
-      name: 'Mohit Chaudhary',
-      role: 'Full Stack Developer',
-      company: 'Freelancer',
-      content: 'I doubled my income in 3 months. The quality of projects here is outstanding.',
-      avatar: 'MC'
-    },
-    {
-      name: 'Rohit Kumaar',
-      role: 'Startup Founder',
-      company: 'InnovateLab',
-      content: 'As a startup, this platform gave us access to world-class talent we could never afford full-time.',
-      avatar: 'RK'
-    }
+    { icon: '🚀', title: 'Fast & Easy', description: 'Post jobs or apply in minutes. No complicated processes.' },
+    { icon: '🔒', title: 'Secure Payments', description: 'Protected transactions with escrow and milestone payments.' },
+    { icon: '💬', title: 'Real-time Chat', description: 'Communicate directly with clients or freelancers instantly.' },
+    { icon: '⭐', title: 'Quality Talent', description: 'Verified professionals with ratings and portfolios.' },
+    { icon: '📊', title: 'Track Progress', description: 'Monitor projects with built-in tracking and milestones.' },
+    { icon: '🎯', title: 'Smart Matching', description: 'AI-powered recommendations for perfect job-talent fit.' },
   ];
 
   return (
-    <div className={`landing-page ${isVisible ? 'visible' : ''}`}>
+    <div className="min-h-screen bg-gray-50">
       {/* Hero Section */}
-      <section className="hero-section">
-        <div className="hero-background">
-          <div className="hero-gradient"></div>
-          <div className="hero-shapes">
-            <div className="shape shape-1"></div>
-            <div className="shape shape-2"></div>
-            <div className="shape shape-3"></div>
+      <section className="relative bg-gradient-to-br from-blue-600 via-indigo-700 to-purple-800 text-white py-20 overflow-hidden">
+        <div className="absolute inset-0 bg-black opacity-10"></div>
+        <div className="absolute inset-0 bg-gradient-to-r from-blue-400/20 to-purple-400/20 backdrop-blur-3xl"></div>
+        
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid lg:grid-cols-2 gap-12 items-center">
+            {/* Left Content */}
+            <div className="space-y-8 animate-fade-in">
+              <h1 className="text-5xl md:text-6xl font-bold leading-tight">
+                Find the Perfect{' '}
+                <span className="bg-gradient-to-r from-yellow-300 to-orange-400 bg-clip-text text-transparent">
+                  Freelancer
+                </span>{' '}
+                or{' '}
+                <span className="bg-gradient-to-r from-green-300 to-cyan-400 bg-clip-text text-transparent">
+                  Project
+                </span>
+              </h1>
+              <p className="text-xl text-blue-100 leading-relaxed">
+                Connect with top talent or discover amazing opportunities. 
+                Join thousands of freelancers and clients building the future together.
+              </p>
+              {!token ? (
+                <div className="flex flex-wrap gap-4">
+                  <Link 
+                    to="/register" 
+                    className="px-8 py-4 bg-gradient-to-r from-orange-500 to-orange-600 text-white font-bold rounded-full hover:shadow-2xl hover:shadow-orange-500/50 hover:-translate-y-1 transition-all duration-300"
+                  >
+                    Get Started Free
+                  </Link>
+                  <Link 
+                    to="/login" 
+                    className="px-8 py-4 bg-white/20 backdrop-blur-md border-2 border-white/50 text-white font-bold rounded-full hover:bg-white/30 transition-all duration-300"
+                  >
+                    Sign In
+                  </Link>
+                </div>
+              ) : (
+                <div className="flex gap-4">
+                  <Link 
+                    to={user?.role === 'freelancer' ? '/freelancer/browse-jobs' : '/client/post-job'} 
+                    className="px-8 py-4 bg-gradient-to-r from-orange-500 to-orange-600 text-white font-bold rounded-full hover:shadow-2xl hover:-translate-y-1 transition-all duration-300"
+                  >
+                    {user?.role === 'freelancer' ? '🔍 Find Work' : '📝 Post a Job'}
+                  </Link>
+                </div>
+              )}
+            </div>
+
+            {/* Right Content - Floating Cards */}
+            <div className="relative h-96 hidden lg:block">
+              <div className="absolute top-0 right-0 bg-white text-gray-800 rounded-2xl shadow-2xl p-6 w-64 transform hover:scale-105 transition-transform animate-float">
+                <div className="text-4xl mb-2">💼</div>
+                <h4 className="text-2xl font-bold">{stats.totalJobs > 0 ? `${stats.totalJobs}+` : '100+'} Jobs</h4>
+                <p className="text-gray-600">Available Now</p>
+              </div>
+              <div className="absolute top-32 left-0 bg-white text-gray-800 rounded-2xl shadow-2xl p-6 w-64 transform hover:scale-105 transition-transform animate-float-delay-1">
+                <div className="text-4xl mb-2">👥</div>
+                <h4 className="text-2xl font-bold">{stats.totalFreelancers > 0 ? `${stats.totalFreelancers}+` : '500+'} Freelancers</h4>
+                <p className="text-gray-600">Ready to Work</p>
+              </div>
+              <div className="absolute bottom-0 right-12 bg-white text-gray-800 rounded-2xl shadow-2xl p-6 w-64 transform hover:scale-105 transition-transform animate-float-delay-2">
+                <div className="text-4xl mb-2">⭐</div>
+                <h4 className="text-2xl font-bold">{stats.satisfactionRate}% Rating</h4>
+                <p className="text-gray-600">Client Satisfaction</p>
+              </div>
+            </div>
           </div>
         </div>
-        
-        <Container>
-          <Row className="align-items-center min-vh-100">
-            <Col lg={6} className="hero-content">
-              <Badge bg="light" text="dark" className="hero-badge mb-4">
-                🎉 Trusted by 10,000+ companies worldwide
-              </Badge>
-              
-              <h1 className="hero-title">
-                Hire the Best 
-                <span className="gradient-text"> Freelancers</span>
-                <br />
-                for Your Projects
-              </h1>
-              
-              <p className="hero-subtitle">
-                Connect with top-tier talent across the globe. From web development to graphic design, 
-                find the perfect match for your business needs. Fast, secure, and reliable.
-              </p>
-
-              <div className="hero-buttons">
-                {!state.user ? (
-                  <>
-                    <Link to="/auth">
-                      <Button className="hero-btn primary">
-                        <span>Get_Started_Free</span>
-                        <div className="btn-background"></div>
-                      </Button>
-                    </Link>
-                    <Link to="/auth">
-                      <Button className="hero-btn secondary">
-                        Watch Demo 🎬
-                      </Button>
-                    </Link>
-                  </>
-                ) : (
-                  <div className="welcome-section">
-                    <h3>Welcome back, {state.user.name}! 🎉</h3>
-                    <p>Ready to {state.user.role === 'client' ? 'create amazing projects' : 'find your next opportunity'}?</p>
-                    <Link to={`/${state.user.role}`}>
-                      <Button className="hero-btn primary">
-                        Go to Dashboard
-                      </Button>
-                    </Link>
-                  </div>
-                )}
-              </div>
-
-              <div className="hero-stats">
-                <div className="stat-item">
-                  <strong>24/7</strong>
-                  <span>Support</span>
-                </div>
-                <div className="stat-item">
-                  <strong>100%</strong>
-                  <span>Secure</span>
-                </div>
-                <div className="stat-item">
-                  <strong>4.9★</strong>
-                  <span>Rated</span>
-                </div>
-              </div>
-            </Col>
-            
-            <Col lg={6} className="hero-visual">
-              <div className="floating-cards">
-                <div className="card card-1">
-                  <div className="card-header">
-                    <div className="card-avatar">WD</div>
-                    <div className="card-info">
-                      <h6>Web Development</h6>
-                      <span>25+ proposals</span>
-                    </div>
-                  </div>
-                  <div className="card-budget">₹2,500</div>
-                </div>
-                
-                <div className="card card-2">
-                  <div className="card-header">
-                    <div className="card-avatar">GD</div>
-                    <div className="card-info">
-                      <h6>Logo Design</h6>
-                      <span>15+ proposals</span>
-                    </div>
-                  </div>
-                  <div className="card-budget">₹800</div>
-                </div>
-                
-                <div className="card card-3">
-                  <div className="card-header">
-                    <div className="card-avatar">MA</div>
-                    <div className="card-info">
-                      <h6>Marketing</h6>
-                      <span>30+ proposals</span>
-                    </div>
-                  </div>
-                  <div className="card-budget">₹1,200</div>
-                </div>
-                
-                <div className="floating-element element-1">💼</div>
-                <div className="floating-element element-2">🚀</div>
-                <div className="floating-element element-3">⭐</div>
-              </div>
-            </Col>
-          </Row>
-        </Container>
-      </section>
-
-      {/* Stats Section */}
-      <section className="stats-section">
-        <Container>
-          <Row>
-            {stats.map((stat, index) => (
-              <Col lg={3} md={6} key={index} className="stat-col">
-                <div className="stat-card">
-                  <div className="stat-icon">{stat.icon}</div>
-                  <h3 className="stat-number">{stat.number}</h3>
-                  <p className="stat-label">{stat.label}</p>
-                </div>
-              </Col>
-            ))}
-          </Row>
-        </Container>
       </section>
 
       {/* Features Section */}
-      <section className="features-section" id="features">
-        <Container>
-          <Row className="text-center section-header">
-            <Col lg={8} className="mx-auto">
-              <h2 className="section-title">Why_Choose_Our_FreelancePro?</h2>
-              <p className="section-subtitle">
-                Everything you need to succeed in the modern freelance economy
-              </p>
-            </Col>
-          </Row>
-          
-          <Row className="features-grid">
+      <section className="py-20 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-bold text-gray-900 mb-4">Why Choose FreelanceHub?</h2>
+            <p className="text-xl text-gray-600">Everything you need to succeed in one platform</p>
+          </div>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
             {features.map((feature, index) => (
-              <Col lg={3} md={6} key={index} className="feature-col">
-                <Card className="feature-card">
-                  <Card.Body>
-                    <div 
-                      className="feature-icon-wrapper"
-                      style={{ '--feature-color': feature.color }}
-                    >
-                      <span className="feature-icon">{feature.icon}</span>
-                    </div>
-                    <Card.Title>{feature.title}</Card.Title>
-                    <Card.Text>{feature.description}</Card.Text>
-                  </Card.Body>
-                </Card>
-              </Col>
+              <div 
+                key={index} 
+                className="bg-gradient-to-br from-blue-50 to-indigo-50 p-8 rounded-2xl shadow-lg hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 border border-blue-100"
+              >
+                <div className="text-5xl mb-4">{feature.icon}</div>
+                <h3 className="text-2xl font-bold text-gray-900 mb-3">{feature.title}</h3>
+                <p className="text-gray-600 leading-relaxed">{feature.description}</p>
+              </div>
             ))}
-          </Row>
-        </Container>
+          </div>
+        </div>
       </section>
 
-      {/* Testimonials */}
-      <section className="testimonials-section">
-        <Container>
-          <Row className="text-center section-header">
-            <Col lg={8} className="mx-auto">
-              <h2 className="section-title">Come_To_Our_Users_Review_Section :)</h2>
-              <p className="section-subtitle">
-                Don't just take our word for it
-              </p>
-            </Col>
-          </Row>
-          
-          <Row>
-            {testimonials.map((testimonial, index) => (
-              <Col lg={4} md={6} key={index} className="testimonial-col">
-                <Card className="testimonial-card">
-                  <Card.Body>
-                    <div className="testimonial-content">
-                      "{testimonial.content}"
-                    </div>
-                    <div className="testimonial-author">
-                      <div className="author-avatar">
-                        {testimonial.avatar}
-                      </div>
-                      <div className="author-info">
-                        <strong>{testimonial.name}</strong>
-                        <span>{testimonial.role} · {testimonial.company}</span>
-                      </div>
-                    </div>
-                  </Card.Body>
-                </Card>
-              </Col>
+      {/* Categories Section */}
+      <section className="py-20 bg-gradient-to-br from-gray-50 to-blue-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-16">
+            <h2 className="text-4xl font-bold text-gray-900 mb-4">Popular Categories</h2>
+            <p className="text-xl text-gray-600">Explore opportunities across diverse fields</p>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+            {categories.map((category, index) => (
+              <div 
+                key={index} 
+                className="bg-white p-6 rounded-xl shadow-md hover:shadow-xl hover:-translate-y-1 transition-all duration-300 text-center cursor-pointer border-2 border-transparent hover:border-blue-500"
+              >
+                <div className="text-4xl mb-3">{category.icon}</div>
+                <h4 className="text-lg font-bold text-gray-900 mb-1">{category.name}</h4>
+                <p className="text-blue-600 font-semibold">{category.count} jobs</p>
+              </div>
             ))}
-          </Row>
-        </Container>
+          </div>
+        </div>
+      </section>
+
+      {/* Stats Section */}
+      <section className="py-20 bg-gradient-to-r from-blue-600 to-indigo-700 text-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-8 text-center">
+            <div className="space-y-2">
+              <h3 className="text-5xl font-bold">{stats.totalJobs > 0 ? `${stats.totalJobs}+` : '100+'}</h3>
+              <p className="text-xl text-blue-100">Active Jobs</p>
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-5xl font-bold">{stats.totalFreelancers > 0 ? `${stats.totalFreelancers}+` : '500+'}</h3>
+              <p className="text-xl text-blue-100">Skilled Freelancers</p>
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-5xl font-bold">{stats.satisfactionRate}%</h3>
+              <p className="text-xl text-blue-100">Satisfaction Rate</p>
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-5xl font-bold">${stats.totalEarnings > 0 ? `${Math.round(stats.totalEarnings / 1000)}K+` : '2M+'}</h3>
+              <p className="text-xl text-blue-100">Total Earnings</p>
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* CTA Section */}
-      <section className="cta-section">
-        <Container>
-          <Row className="text-center">
-            <Col lg={8} className="mx-auto">
-              <h2 className="cta-title">Are_You_Ready_to_Transform_Your_Business_From_Our_Platform :)?</h2>
-              <p className="cta-subtitle">
-                Join thousands of successful companies and freelancers who are already growing with Our_FreelancePro.
-              </p>
-              {!state.user && (
-                <Link to="/auth">
-                  <Button className="cta-btn">
-                    Start Your Free Trial Today
-                  </Button>
-                </Link>
-              )}
-              <div className="cta-stats">
-                <div className="cta-stat">
-                  <strong>No credit card required</strong>
-                </div>
-                <div className="cta-stat">
-                  <strong>Free 14-day trial</strong>
-                </div>
-                <div className="cta-stat">
-                  <strong>Cancel anytime</strong>
-                </div>
-              </div>
-            </Col>
-          </Row>
-        </Container>
+      <section className="py-20 bg-gradient-to-br from-orange-500 to-pink-600 text-white">
+        <div className="max-w-4xl mx-auto text-center px-4">
+          <h2 className="text-4xl md:text-5xl font-bold mb-6">Ready to Start Your Journey?</h2>
+          <p className="text-2xl mb-8 text-orange-100">Join thousands of professionals already using FreelanceHub</p>
+          {!token && (
+            <Link 
+              to="/register" 
+              className="inline-block px-10 py-5 bg-white text-orange-600 font-bold rounded-full text-lg hover:shadow-2xl hover:-translate-y-2 transition-all duration-300"
+            >
+              Sign Up Now - It's Free 🚀
+            </Link>
+          )}
+        </div>
       </section>
 
       {/* Footer */}
-      <footer className="landing-footer">
-        <Container>
-          <Row className="align-items-center">
-            <Col md={6}>
-              <div className="footer-brand">
-                <span className="brand-icon">💼</span>
-                FreelancePro
+      <footer className="bg-gray-900 text-gray-300 py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="grid md:grid-cols-4 gap-8 mb-8">
+            <div>
+              <h4 className="text-white text-xl font-bold mb-4">FreelanceHub</h4>
+              <p className="text-gray-400">Connecting talent with opportunity worldwide</p>
+            </div>
+            <div>
+              <h5 className="text-white font-semibold mb-4">For Freelancers</h5>
+              <div className="space-y-2">
+                <a href="#" className="block hover:text-white transition">Find Work</a>
+                <a href="#" className="block hover:text-white transition">How It Works</a>
+                <a href="#" className="block hover:text-white transition">Success Stories</a>
               </div>
-              <p className="footer-text">
-                Connecting talent with opportunity since 2025.
-              </p>
-            </Col>
-            <Col md={6} className="text-md-end">
-              <div className="footer-links">
-                <a href="#privacy">Privacy</a>
-                <a href="#terms">Terms</a>
-                <a href="#contact">Contact</a>
+            </div>
+            <div>
+              <h5 className="text-white font-semibold mb-4">For Clients</h5>
+              <div className="space-y-2">
+                <a href="#" className="block hover:text-white transition">Post a Job</a>
+                <a href="#" className="block hover:text-white transition">Browse Talent</a>
+                <a href="#" className="block hover:text-white transition">Enterprise</a>
               </div>
-            </Col>
-          </Row>
-        </Container>
+            </div>
+            <div>
+              <h5 className="text-white font-semibold mb-4">Company</h5>
+              <div className="space-y-2">
+                <a href="#" className="block hover:text-white transition">About Us</a>
+                <a href="#" className="block hover:text-white transition">Contact</a>
+                <a href="#" className="block hover:text-white transition">Terms</a>
+              </div>
+            </div>
+          </div>
+          <div className="border-t border-gray-800 pt-8 text-center">
+            <p className="text-gray-400">&copy; 2026 FreelanceHub. All rights reserved.</p>
+          </div>
+        </div>
       </footer>
     </div>
   );

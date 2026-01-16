@@ -9,7 +9,7 @@ const app = express();
 const server = http.createServer(app);
 const io = socketIo(server, {
   cors: {
-    origin: "http://localhost:3000",
+    origin: process.env.CLIENT_URL || "http://localhost:3000",
     methods: ["GET", "POST"]
   }
 });
@@ -17,25 +17,42 @@ const io = socketIo(server, {
 // Middleware
 app.use(cors());
 app.use(express.json());
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use('/uploads', express.static('uploads'));
 
-// Database connection
-mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/freelancer-app', {
-  useNewUrlParser: true,
-  useUnifiedTopology: true,
-});
+// Database connection with retry logic
+const connectDB = async () => {
+  try {
+    await mongoose.connect('mongodb+srv://heeralalkumarheera_db_user:Heera%401234@campuseventhub.kzgxjc0.mongodb.net/freelancer_db?retryWrites=true&w=majority', {
+      useNewUrlParser: true,
+      useUnifiedTopology: true,
+    });
+    console.log('✅ MongoDB Atlas connected successfully to freelancer_db');
+  } catch (err) {
+    console.log('❌ MongoDB connection error:', err.message);
+    console.log('⚠️  Server running without database connection');
+  }
+};
 
-// Hello
+connectDB();
 
 // Routes
 app.use('/api/auth', require('./routes/auth'));
-app.use('/api/users', require('./routes/users'));
+app.use('/api/freelancers', require('./routes/freelancer'));
+app.use('/api/clients', require('./routes/client'));
 app.use('/api/projects', require('./routes/projects'));
 app.use('/api/applications', require('./routes/applications'));
-app.use('/api/chat', require('./routes/chat'));
+app.use('/api/reviews', require('./routes/reviews'));
+app.use('/api/messages', require('./routes/messages'));
+app.use('/api/users', require('./routes/users'));
 
-// Socket handling
+// Socket.io handling
 require('./SocketHandler')(io);
+
+// Health check
+app.get('/health', (req, res) => {
+  res.json({ status: 'Server running' });
+});
 
 const PORT = process.env.PORT || 5000;
 server.listen(PORT, () => {

@@ -1,76 +1,83 @@
 const express = require('express');
-const { Application, Project } = require('../Schema');
+const { Application, Project, User } = require('../Schema');
 const auth = require('../middleware/auth');
 const router = express.Router();
 
-// Submit application
+// Submit application (freelancer)
 router.post('/', auth, async (req, res) => {
   try {
-    if (req.userRole !== 'freelancer') {
+    if (req.user.role !== 'freelancer') {
       return res.status(403).json({ message: 'Only freelancers can submit applications' });
     }
 
+    const { projectId, proposal, bidAmount, timeline, estimatedHours } = req.body;
+
+    // Check if already applied
+    const existingApp = await Application.findOne({ project: projectId, freelancer: req.user.id });
+    if (existingApp) {
+      return res.status(400).json({ message: 'You have already applied to this project' });
+    }
+
+    // Get freelancer info for snapshot
+    const freelancer = await User.findById(req.user.id);
+
     const application = new Application({
-      ...req.body,
-      freelancer: req.userId
+      project: projectId,
+      freelancer: req.user.id,
+      proposal,
+      bidAmount,
+      timeline,
+      estimatedHours,
+      freelancerSnapshot: {
+        name: `${freelancer.firstName} ${freelancer.lastName}`,
+        rating: freelancer.rating,
+        previousProjects: freelancer.freelancerProfile.previousWorks,
+        successRate: freelancer.freelancerProfile.successRate
+      }
     });
 
     await application.save();
     
-    // Populate data
-    await application.populate('freelancer', 'name email');
-    await application.populate('project', 'title client');
+    // Increment applicationsCount
+    await Project.findByIdAndUpdate(projectId, {
+      $inc: { applicationsCount: 1 }
+    });
     
     res.status(201).json(application);
   } catch (error) {
-    console.error('Error submitting application:', error);
-    res.status(500).json({ message: 'Error submitting application' });
+    res.status(500).json({ message: error.message });
   }
 });
 
-// Get applications for a project
+// Get applications for a project (client only)
 router.get('/project/:projectId', auth, async (req, res) => {
   try {
+    const project = await Project.findById(req.params.projectId);
+    
+    if (project.client.toString() !== req.user.id) {
+      return res.status(403).json({ message: 'Not authorized' });
+    }
+
     const applications = await Application.find({ project: req.params.projectId })
-      .populate('freelancer', 'name email profile')
-      .populate('project', 'title client');
+      .populate('freelancer', 'firstName lastName freelancerProfile rating')
+      .sort({ createdAt: -1 });
     
     res.json(applications);
   } catch (error) {
-    console.error('Error fetching applications:', error);
-    res.status(500).json({ message: 'Error fetching applications' });
+    res.status(500).json({ message: error.message });
   }
 });
 
 // Get freelancer's applications
 router.get('/my-applications', auth, async (req, res) => {
   try {
-    const applications = await Application.find({ freelancer: req.userId })
-      .populate('project', 'title client budget')
-      .populate('freelancer', 'name');
+    const applications = await Application.find({ freelancer: req.user.id })
+      .populate('project', 'title budget category deadline')
+      .sort({ createdAt: -1 });
     
     res.json(applications);
   } catch (error) {
-    console.error('Error fetching applications:', error);
-    res.status(500).json({ message: 'Error fetching applications' });
-  }
-});
-
-// Get all applications for admin
-router.get('/admin', auth, async (req, res) => {
-  try {
-    if (req.userRole !== 'admin') {
-      return res.status(403).json({ message: 'Admin access required' });
-    }
-    
-    const applications = await Application.find()
-      .populate('project', 'title')
-      .populate('freelancer', 'name email');
-    
-    res.json(applications);
-  } catch (error) {
-    console.error('Error fetching applications:', error);
-    res.status(500).json({ message: 'Error fetching applications' });
+    res.status(500).json({ message: error.message });
   }
 });
 
@@ -84,20 +91,29 @@ router.put('/:id/accept', auth, async (req, res) => {
       return res.status(404).json({ message: 'Application not found' });
     }
     
-    if (application.project.client.toString() !== req.userId) {
-      return res.status(403).json({ message: 'Access denied' });
+    if (application.project.client.toString() !== req.user.id) {
+      return res.status(403).json({ message: 'Not authorized' });
     }
 
+    // Reject all other applications for this project
+    await Application.updateMany(
+      { project: application.project._id, _id: { $ne: application._id } },
+      { status: 'rejected', responseAt: new Date() }
+    );
+
     application.status = 'accepted';
+    application.responseAt = new Date();
     await application.save();
 
-    // Update project status
-    await Project.findByIdAndUpdate(application.project._id, { status: 'in progress' });
+    // Update project
+    await Project.findByIdAndUpdate(application.project._id, {
+      status: 'in-progress',
+      assignedFreelancer: application.freelancer
+    });
 
     res.json(application);
   } catch (error) {
-    console.error('Error accepting application:', error);
-    res.status(500).json({ message: 'Error accepting application' });
+    res.status(500).json({ message: error.message });
   }
 });
 
@@ -111,17 +127,35 @@ router.put('/:id/reject', auth, async (req, res) => {
       return res.status(404).json({ message: 'Application not found' });
     }
     
-    if (application.project.client.toString() !== req.userId) {
-      return res.status(403).json({ message: 'Access denied' });
+    if (application.project.client.toString() !== req.user.id) {
+      return res.status(403).json({ message: 'Not authorized' });
     }
 
     application.status = 'rejected';
+    application.responseAt = new Date();
     await application.save();
 
     res.json(application);
   } catch (error) {
-    console.error('Error rejecting application:', error);
-    res.status(500).json({ message: 'Error rejecting application' });
+    res.status(500).json({ message: error.message });
+  }
+});
+
+// Withdraw application
+router.put('/:id/withdraw', auth, async (req, res) => {
+  try {
+    const application = await Application.findById(req.params.id);
+    
+    if (application.freelancer.toString() !== req.user.id) {
+      return res.status(403).json({ message: 'Not authorized' });
+    }
+
+    application.status = 'withdrawn';
+    await application.save();
+
+    res.json(application);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
   }
 });
 
